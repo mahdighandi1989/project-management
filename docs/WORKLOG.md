@@ -2011,3 +2011,12 @@
 - **[CHANGE]** فقط مستندات: `docs/supervisor/{RUNLOG.md,OPEN_ITEMS.md,runs.jsonl}` (موردِ بازِ #۷: `backend/storage/disk_history.json` ردیابی‌شده در git).
 
 > **امضا:** `Claude Code (Anthropic CLI)` · 2026-11-27 · مقایسهٔ ورودی‌به‌ورودیِ کلِ کاتالوگِ production پس از سینکِ دوم (۳۹۷ ورودی، ۰ حذف)
+
+## 2026-12-01 (۱) — ناظر، دورِ ۱۴: دورِ بی‌تغییر — گیتِ سبز، اسکنِ production تمیز، کارتابل بی‌بدهی
+
+- **[VERIFY]** کارتابل: بدهی ۰، فوری ۰، ۵ برگه منتظرِ مالک (۱۲، ۳۱، ۳۳، ۳۵، ۳۶). pytest ۱۰۲۹ قبول / ۷ skip؛ `npm run build` سبز. اسکنِ سطحِ production: ۱۶ صفحه / ۳۶ نما / ۰ خطا. inventory بی‌کاهش (۸۰۲ مسیر API).
+- **[VERIFY]** مرکز دانش (کلِ ۴۰۳ ورودی): solved ۳۷۳ · partial ۲۴ · open ۳ · regressed ۱ · unknown ۲ — شش ورودیِ تازه هیچ‌کدام «unknown» نشد.
+- **[FINDING]** دیسک ۷۰٫۳٪؛ `tasks.json` ۱۳۹ ⇒ ۱۴۷ مگابایت در چهار روز و سرایدار چیزی آزاد نمی‌کند (OPEN_ITEMS #۶، تصمیمِ مالک).
+- **[CHANGE]** فقط مستندات: `docs/supervisor/{RUNLOG.md,OPEN_ITEMS.md,runs.jsonl,INVENTORY.md,inventory.json,last_surface_scan.json}`.
+
+> **امضا:** `Claude Code (Anthropic CLI)` · 2026-12-01 · اجرای کاملِ گیت + اسکنِ مرورگریِ production + شمارشِ کلِ کاتالوگ
