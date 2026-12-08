@@ -2020,3 +2020,12 @@
 - **[CHANGE]** فقط مستندات: `docs/supervisor/{RUNLOG.md,OPEN_ITEMS.md,runs.jsonl,INVENTORY.md,inventory.json,last_surface_scan.json}`.
 
 > **امضا:** `Claude Code (Anthropic CLI)` · 2026-12-01 · اجرای کاملِ گیت + اسکنِ مرورگریِ production + شمارشِ کلِ کاتالوگ
+
+## 2026-12-08 (۱) — ناظر، دورِ ۱۵: دورِ بی‌تغییر — گیتِ سبز، اسکنِ production تمیز، کارتابل بی‌بدهی
+
+- **[VERIFY]** `pytest` ۱۰۲۹ قبول / ۷ skip / ۰ شکست؛ `npm run build` سبز؛ اسکنِ production ۱۶ صفحه / ۳۶ نما / ۰ شکست؛ inventory بی‌کاهش (۸۰۲ مسیر، ۱۱۲ سرویس).
+- **[VERIFY]** کارتابل: بدهی ۰، صفِ فوری خالی، ۵ برگه منتظرِ مالک (۱۲، ۳۱، ۳۳، ۳۵، ۳۶). درایو وصل، spool ۰.
+- **[FINDING]** دیسک ۷۱٫۱٪؛ `tasks.json` ۱۴۷ ⇒ ۱۵۳ مگابایت در هفت روز و سرایدار چیزی آزاد نمی‌کند (OPEN_ITEMS #۶، تصمیمِ مالک).
+- **[CHANGE]** فقط مستندات: `docs/supervisor/{RUNLOG.md,OPEN_ITEMS.md,runs.jsonl,INVENTORY.md,inventory.json}`، `docs/handbook/PROGRESS.md`.
+
+> **امضا:** `Claude Code (Anthropic CLI)` · 2026-12-08 · اجرای کاملِ گیت + اسکنِ مرورگریِ production
