@@ -10446,7 +10446,14 @@ AC = «طراحی شیک‌تر باشد»:
           24 h, then the normal interval — not every hour forever — and Telegram «scan_failed» goes out once per streak
           (first failure) and again at the third.
         """
-        from .oversight_deep_scan_service import run_deep_scan
+        from .oversight_deep_scan_service import auto_scan_enabled, run_deep_scan
+
+        if not auto_scan_enabled():
+            # (2026-12-13, owner decision) scheduled deep scans are temporarily
+            # OFF — the scan was killing the backend on a ~76-minute restart
+            # loop. Manual scans are unaffected. See auto_scan_enabled().
+            logger.info(f"auto-scan {w.id}: skipped (OVERSIGHT_AUTO_SCAN_ENABLED is off)")
+            return
         revert: List[Dict[str, Any]] = []
         try:
             if len(model_ids) <= 1:
@@ -10587,7 +10594,9 @@ AC = «طراحی شیک‌تر باشد»:
         for w in list(self.watched):
             # ----- 1) Scan دوره‌ای -----
             try:
-                if w.scan_interval_hours and w.scan_interval_hours > 0:
+                from .oversight_deep_scan_service import auto_scan_enabled as _auto_scan_enabled
+
+                if _auto_scan_enabled() and w.scan_interval_hours and w.scan_interval_hours > 0:
                     last_scan = (
                         datetime.fromisoformat(w.last_scan_at)
                         if w.last_scan_at
@@ -10881,11 +10890,20 @@ def get_oversight_service() -> OversightService:
 async def oversight_scheduler_loop(stop_event: asyncio.Event, interval_seconds: int = 60) -> None:
     service = get_oversight_service()
     logger.info("Oversight scheduler loop started")
+    try:
+        from .oversight_deep_scan_service import auto_scan_enabled as _ase
+
+        logger.info(
+            "oversight: scheduled auto-scan is %s (OVERSIGHT_AUTO_SCAN_ENABLED)",
+            "ON" if _ase() else "OFF (temporarily disabled 2026-12-13; manual scans still work)",
+        )
+    except Exception:  # noqa: BLE001
+        pass
     try:  # 🩹 (2026-11-15) scans cut off by the restart that started this loop
         from .oversight_deep_scan_service import mark_interrupted_scans
         n = mark_interrupted_scans()
         if n:
-            logger.warning(f"oversight: marked {n} interrupted deep scan(s)")
+            logger.warning(f"oversight: quarantined {n} interrupted deep scan(s) — no auto-retry")
     except Exception as _e:  # noqa: BLE001
         logger.warning(f"oversight: interrupted-scan recovery failed: {_e}")
     while not stop_event.is_set():

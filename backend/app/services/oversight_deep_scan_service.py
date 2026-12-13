@@ -173,13 +173,33 @@ def read_progress(watched_id: str) -> Dict[str, Any]:
     return _read_json(_progress_path(watched_id), {}) or {}
 
 
-TERMINAL_STATUSES = ("completed", "error", "stopped", "interrupted")
+TERMINAL_STATUSES = ("completed", "error", "stopped", "interrupted", "quarantined")
+
+
+def auto_scan_enabled() -> bool:
+    """Scheduled (unattended) deep scans — OFF by default since 2026-12-13 (owner decision).
+
+    The scheduled scan killed the whole backend on a ~76-minute cycle (scan starts,
+    ~14 min later the process goes silent, Render restarts it, the interrupted-scan
+    recovery booked a retry ~1 h later, repeat — 544 server_failed events since
+    February). Manual deep scans from the UI/API are unaffected. Re-enable only
+    after the scan runs chunked/in a worker with memory instrumentation, by
+    setting OVERSIGHT_AUTO_SCAN_ENABLED=1 on Render (no deploy needed to flip it).
+    """
+    return os.environ.get("OVERSIGHT_AUTO_SCAN_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on")
 
 
 def mark_interrupted_scans() -> int:
     """Called once when the scheduler starts (= right after a deploy/restart). A scan runs in this process only,
     so any progress file not in a terminal state belongs to a scan the restart killed; without this the UI polled
-    «phase3_…» forever (2026-11-15, owner plan item 8). Returns how many were marked."""
+    forever (2026-11-15, owner plan item 8). Returns how many were marked.
+
+    (2026-12-13, owner decision) A killed scan is QUARANTINED, not retried: the old
+    retry-in-about-an-hour booking is exactly what kept the death loop alive when
+    the scan itself was what killed the process. The progress record is kept (never
+    deleted) with the reason and an interruption count, and the project next
+    scheduled slot goes back to its normal cadence instead of +1 h. A manual scan
+    can still be started from the UI whenever the owner wants one."""
     n = 0
     try:
         files = list(PROGRESS_DIR.glob("*.json"))
@@ -188,21 +208,29 @@ def mark_interrupted_scans() -> int:
     for f in files:
         cur = _read_json(f, {}) or {}
         if cur and cur.get("status") not in TERMINAL_STATUSES:
-            cur.update(status="interrupted", message="اسکن با ری‌استارتِ سرور قطع شد — دوباره اجرا کنید",
-                       stop_requested=False, pause_requested=False, updated_at=now_iso())
+            cur.update(
+                status="quarantined",
+                message="اسکن با ری‌استارتِ سرور قطع و قرنطینه شد — خودکار دوباره اجرا نمی‌شود؛ اجرای دستی از اتاق فرمان ممکن است",
+                quarantine_reason="scan interrupted by process restart; auto-retry disabled to break the restart loop (2026-12-13)",
+                quarantined_at=now_iso(),
+                interrupted_count=int(cur.get("interrupted_count") or 0) + 1,
+                stop_requested=False, pause_requested=False, updated_at=now_iso(),
+            )
             _write_json(f, cur)
             n += 1
-            # (2026-11-15, audit) the scheduler booked the next slot when this scan STARTED — a restart in the middle
-            # (≈15 deploys on a busy day) skipped the project for a whole week. Retry in about an hour instead.
+            # Normal cadence, NOT a +1 h retry: booking the retry is what re-armed
+            # the loop every cycle. last_scan_at=now also stops an immediate
+            # re-scan if auto-scan is ever re-enabled.
             try:
                 svc = get_oversight_service()
                 w = svc._find_watched(f.stem)
-                if w is not None and float(getattr(w, "scan_interval_hours", 0) or 0) > 1:
+                if w is not None:
                     from datetime import timedelta as _td
 
                     _now = datetime.now(timezone.utc)
-                    w.last_scan_at = (_now - _td(hours=float(w.scan_interval_hours) - 1)).isoformat()
-                    w.next_scan_at = (_now + _td(hours=1)).isoformat()
+                    _interval = float(getattr(w, "scan_interval_hours", 0) or 0) or 168.0
+                    w.last_scan_at = _now.isoformat()
+                    w.next_scan_at = (_now + _td(hours=_interval)).isoformat()
                     svc._save_watched()
             except Exception:  # noqa: BLE001
                 pass

@@ -17,7 +17,9 @@ def test_interrupted_scans_are_marked_after_a_restart(tmp_path, monkeypatch):
     (tmp_path / "b.json").write_text(json.dumps({"status": "completed"}))
     assert ds.mark_interrupted_scans() == 1
     a = json.loads((tmp_path / "a.json").read_text())
-    assert a["status"] == "interrupted" and a["stop_requested"] is False
+    # (2026-12-13) a scan killed by the restart is quarantined, never auto-retried
+    assert a["status"] == "quarantined" and a["stop_requested"] is False
+    assert a["interrupted_count"] == 1 and a["quarantine_reason"]
     assert json.loads((tmp_path / "b.json").read_text())["status"] == "completed"
 
 
