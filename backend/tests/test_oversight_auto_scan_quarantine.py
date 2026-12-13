@@ -74,3 +74,17 @@ def test_scheduler_scan_section_is_gated_by_the_flag():
     scheduled = src[src.index("async def _scheduled_scan"):]
     scheduled = scheduled[:scheduled.index("async def scheduler_tick")]
     assert "if not auto_scan_enabled():" in scheduled
+
+
+def test_legacy_interrupted_record_is_quarantined_once(tmp_path, monkeypatch):
+    from app.services import oversight_deep_scan_service as ds
+
+    monkeypatch.setattr(ds, "PROGRESS_DIR", tmp_path)
+    (tmp_path / "w1.json").write_text(json.dumps({"status": "interrupted", "scan_id": "stuck-1"}))
+    monkeypatch.setattr(ds, "get_oversight_service",
+                        lambda: SimpleNamespace(_find_watched=lambda wid: None,
+                                                _save_watched=lambda: None))
+    assert ds.mark_interrupted_scans() == 1
+    rec = json.loads((tmp_path / "w1.json").read_text())
+    assert rec["status"] == "quarantined" and rec["interrupted_count"] == 1
+    assert ds.mark_interrupted_scans() == 0  # once only

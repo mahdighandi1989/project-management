@@ -207,13 +207,16 @@ def mark_interrupted_scans() -> int:
         return 0
     for f in files:
         cur = _read_json(f, {}) or {}
-        if cur and cur.get("status") not in TERMINAL_STATUSES:
+        # Also convert a legacy "interrupted" record (marked by the old recovery
+        # before 2026-12-13) so the stuck scan is visibly quarantined, once.
+        _legacy_interrupted = cur.get("status") == "interrupted" and not cur.get("quarantined_at")
+        if cur and (cur.get("status") not in TERMINAL_STATUSES or _legacy_interrupted):
             cur.update(
                 status="quarantined",
                 message="اسکن با ری‌استارتِ سرور قطع و قرنطینه شد — خودکار دوباره اجرا نمی‌شود؛ اجرای دستی از اتاق فرمان ممکن است",
                 quarantine_reason="scan interrupted by process restart; auto-retry disabled to break the restart loop (2026-12-13)",
                 quarantined_at=now_iso(),
-                interrupted_count=int(cur.get("interrupted_count") or 0) + 1,
+                interrupted_count=max(1, int(cur.get("interrupted_count") or 0) + (0 if _legacy_interrupted else 1)),
                 stop_requested=False, pause_requested=False, updated_at=now_iso(),
             )
             _write_json(f, cur)
