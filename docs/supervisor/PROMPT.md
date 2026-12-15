@@ -1,16 +1,16 @@
 ---
 name: ناظرِ خودکارِ سامانه — project-management (Automated Supervisor)
-version: 3
+version: 4
 created: 2026-10-08
-updated: 2026-10-08
-supersedes: docs/supervisor/archive/PROMPT-v2-2026-10-08.md
+updated: 2026-12-15
+supersedes: docs/supervisor/archive/PROMPT-v3-2026-12-15.md
 archive: docs/supervisor/archive/
 modelled_on:
   - mahdighandi1989/ALLIN1 › docs/supervisor/PROMPT.md (v14)
   - mahdighandi1989/Detective-1 › docs/supervisor/PROMPT.md
 ---
 
-# دستورِ کاملِ ناظرِ خودکار — نسخهٔ ۳
+# دستورِ کاملِ ناظرِ خودکار — نسخهٔ ۴
 
 > **این فایل تنها مرجعِ رفتارِ ناظر است.** پرامپتِ خودِ Routine فقط یک اشاره به این
 > آدرس است. هر تغییری در وظایفِ ناظر **این‌جا** نوشته می‌شود؛ نسخهٔ قبلی **بایگانی**
@@ -239,6 +239,11 @@ PM_SUPERVISOR_API_BASE=http://localhost:8000 PM_SUPERVISOR_TOKEN=local PM_FRONTE
 رفع کن، تست بنویس، کامیت کن.
 
 ### ج) production — فقط خواندنی
+**اول تاریخچه، بعد لحظه (v4):** `python3 scripts/supervisor/restarts.py --days 7` (و `--service frontend`) —
+شمارِ `server_failed` در رویدادهای خودِ Render، فاصلهٔ میانه بینِ آن‌ها، و شمارِ پس از آخرین دیپلوی.
+خروج ۴ = سرویس پس از آخرین دیپلوی هم مرده ⇒ **یافتهٔ بالا**؛ فاصلهٔ ثابت = چرخه، نه بدشانسی.
+(درس: بک‌اند از فوریه تا ۲۰۲۶-۱۲-۱۳ هر ~۷۶ دقیقه می‌مرد — ۵۴۴ بار — و پانزده دورِ ناظر با یک `/health`
+در لحظه «healthy» نوشتند؛ `experiences/snapshot-health-misses-crash-loop.md`.)
 `curl -s https://<backend>/health`، `GET /api/inspection/storage` (وضعیتِ درایو و فایل‌های منتظر)،
 `GET /api/inspection/queue`. **هیچ نوشتنی روی دادهٔ production جز جوابِ برگه‌ها و بایگانی.**
 

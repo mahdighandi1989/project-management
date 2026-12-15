@@ -82,6 +82,8 @@ deepseek-chat ⇐ cloud_code ⇐ **اولین مدلِ روشن** است.
 [`docs/supervisor/README.md`](../supervisor/README.md)؛ دستورِ نسخه‌دار: `docs/supervisor/PROMPT.md`.
 اسکنِ همهٔ صفحه‌ها و زبانه‌ها (`scripts/supervisor/surface_scan.py`) هم روی production و هم روی نسخهٔ محلی اجرا می‌شود؛ مرورگرِ ناظر
 (`scripts/supervisor/browser.py`) نشانی‌های محلی را از پراکسیِ محیط رد نمی‌کند (۲۰۲۶-۱۱-۲۴) تا «نرسیدم» به شکلِ «خراب است» گزارش نشود.
+ناظر از دستورِ v4 (۲۰۲۶-۱۲-۱۵) پیش از `/health` تاریخچهٔ restart ِ Render را هم می‌خواند (`scripts/supervisor/restarts.py`: شمارِ `server_failed`،
+فاصلهٔ میانه، و شمارِ پس از آخرین دیپلوی) — یک `/health` در لحظه چرخهٔ مرگِ ~۷۶دقیقه‌ای را ماه‌ها ندید (درس: `experiences/snapshot-health-misses-crash-loop.md`).
 
 ## ۴. پروژه‌ها و بازرس ویژه
 `/projects` پروژه‌ها (و تبِ «نمودارها»)؛ `/projects/[id]` تب‌های هر پروژه از جمله «بازرس ویژه» (چت روی کد، اعمالِ تغییر با PR،
