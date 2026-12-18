@@ -15,7 +15,12 @@ failures (a steady gap = a loop, not bad luck), and the live deploy.
 Exit codes: 0 = no `server_failed` since the last deploy in the window (older ones are still
 reported — a fix that a deploy brought must be confirmed by the gap that follows it); 4 = failures
 after the last deploy (or with no deploy in the window) — a finding;
-3 = could not look (Render API unreachable) — never «looked and found nothing».
+3 = could not look (Render API unreachable) — never «looked and found nothing»;
+5 = the service is suspended (not serving at all) — report who/when; never resume it yourself.
+
+Why exit 5 (run 17, 2026-12-18): the owner suspended the frontend on 2026-12-17 and the
+site answered 503 «Service Suspended», yet this script said `ok` for it: a suspended
+service has no `server_failed` events, so «no crashes» looked like «healthy».
 """
 from __future__ import annotations
 
@@ -94,8 +99,24 @@ def main() -> int:
         return 3
     s = summarize(evs, a.days)
     s.update(ok=True, service=a.service)
+    s.update(suspension(sid, evs))
     print(json.dumps(s, ensure_ascii=False))
+    if s.get("suspended"):
+        return 5
     return 4 if s["server_failed_since_last_deploy"] else 0
+
+
+def suspension(service_id: str, events: list[dict]) -> dict:
+    """Is the service suspended right now, by whom and since when (read-only)."""
+    try:
+        svc = _render_get(f"/services/{service_id}") or {}
+    except SupervisorError as e:
+        return {"suspended": None, "suspension_error": str(e)}
+    out = {"suspended": svc.get("suspended") == "suspended", "suspenders": svc.get("suspenders") or []}
+    if out["suspended"]:
+        hits = [e for e in events if e.get("type") == "service_suspended"]
+        out["suspended_since"] = hits[0].get("timestamp") if hits else None  # newest first
+    return out
 
 
 if __name__ == "__main__":

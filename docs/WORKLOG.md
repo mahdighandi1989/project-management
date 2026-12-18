@@ -2049,3 +2049,14 @@
 - **[VERIFY]** pytest ۱۰۳۳ قبول / ۷ skip / ۰ شکست؛ `npm run build` سبز؛ `restarts.py --days 7` ⇒ خروج ۰ (۰ پس از دیپلوی)، `--days 30` ⇒ ۴۴۷ شکستِ پیش از اصلاح.
 
 > **امضا:** `Claude Code (Anthropic CLI)` · 2026-12-15 · خواندنِ رویدادهای Render (۷ و ۳۰ روز) + وضعیتِ اسکن‌های production + گیتِ کامل
+
+## 2026-12-18 (۱) — ناظر، دورِ ۱۷: فرانت‌اند ِ production به دستِ مالک معلق است + `restarts.py` تعلیق را می‌بیند
+
+- **[FINDING]** (بالا، اقدامِ مالک) `ai-creator-frontend` از ۲۰۲۶-۱۲-۱۷ ۰۴:۴۹Z معلق است (رویدادِ Render ‏`suspender_added`، actor = User)؛ هر صفحه ۵۰۳ «Service Suspended». بک‌اند سالم. ناظر از سر نگرفت — تصمیمِ مالک است ⇒ OPEN_ITEMS #۹.
+- **[FINDING]** (خودِ ناظر، متوسط) `restarts.py --service frontend` برای سرویسِ معلق `ok`/خروج ۰ می‌داد: سرویسِ معلق `server_failed` ندارد و «بی‌شکست» با «سالم» یکی گرفته می‌شد.
+- **[CHANGE]** `scripts/supervisor/restarts.py`: خواندنِ `GET /services/{id}` (فقط‌خواندنی) ⇒ `suspended`، `suspenders`، `suspended_since`؛ **خروج ۵** = سرویس معلق است (گزارش کن، خودت از سر نگیر).
+- **[VERIFY]** فرانت ⇒ خروج ۵ با `suspended_since` ۱۷-۱۲؛ بک‌اند ⇒ خروج ۰ (۴۵ شکست در ۷ روز، همه پیش از ۱۳-۱۲ ۰۷:۵۰Z ⇒ اصلاحِ چرخهٔ مرگ ~۴٫۷ روز پایدار). pytest ۱۰۳۳ قبول / ۷ skip / ۰ شکست؛ `npm run build` سبز؛ inventory بدونِ کاهش؛ دیسک ۷۰٫۴٪، `tasks.json` بی‌رشد.
+- **[REVERT]** `git revert` همین کامیت (فقط اسکریپتِ ناظر و مستندات).
+- **[TODO]** مالک: تعلیقِ فرانت عمدی است؟ وگرنه «Resume Service» در Render.
+
+> **امضا:** `Claude Code (Anthropic CLI)` · 2026-12-18 · خواندنِ رویدادها و وضعیتِ سرویس‌های Render + سه درخواستِ فرانت + گیتِ کامل
