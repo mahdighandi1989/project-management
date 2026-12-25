@@ -115,6 +115,14 @@ def suspension(service_id: str, events: list[dict]) -> dict:
     out = {"suspended": svc.get("suspended") == "suspended", "suspenders": svc.get("suspenders") or []}
     if out["suspended"]:
         hits = [e for e in events if e.get("type") == "service_suspended"]
+        if not hits:
+            # Run 19 (2026-12-25): a suspension older than --days fell out of the window and
+            # «since» went null. Look further back (read-only) before saying «unknown».
+            try:
+                older = events_since(service_id, datetime.now(timezone.utc) - timedelta(days=365))
+                hits = [e for e in older if e.get("type") == "service_suspended"]
+            except SupervisorError:
+                hits = []
         out["suspended_since"] = hits[0].get("timestamp") if hits else None  # newest first
     return out
 
